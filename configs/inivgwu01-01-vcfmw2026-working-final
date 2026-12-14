@@ -1,0 +1,1419 @@
+
+!
+version 15.1
+service timestamps debug datetime msec localtime show-timezone
+service timestamps log datetime msec localtime show-timezone
+service password-encryption
+!
+hostname INIVGWU01-01
+!
+boot-start-marker
+boot-end-marker
+!
+!
+card type t1 0 0
+card type t1 0 1
+card type t1 0 2
+card type t1 0 3
+logging buffered 100000
+no logging console
+no logging monitor
+enable secret 5 $1$CjSN$5zJxufOLKdxnTRYT6gh..1
+!
+aaa new-model
+!
+!
+aaa authentication login localauth local
+aaa authentication login TACPLUS group tacacs+ local
+aaa authentication login NOAUTH none
+aaa authorization console
+aaa authorization exec localauth local 
+aaa authorization exec NOAUTH none 
+aaa authorization exec TACPLUS group tacacs+ local 
+aaa authorization commands 3 TACPLUS group tacacs+ local 
+aaa accounting delay-start
+aaa accounting exec default start-stop group tacacs+
+aaa accounting network default start-stop group tacacs+
+!
+!
+!
+!
+!
+aaa session-id common
+!
+clock timezone CST -6 0
+clock summer-time CDT recurring
+no network-clock-participate slot 1 
+no network-clock-participate slot 3 
+network-clock-participate wic 0 
+network-clock-participate wic 1 
+network-clock-participate wic 2 
+network-clock-participate wic 3 
+network-clock-select 1 T1 0/0/0
+!
+dot11 syslog
+ip source-route
+!
+ip cef
+!
+!
+ip dhcp excluded-address 192.168.26.150 192.168.26.254
+ip dhcp excluded-address 192.168.26.1 192.168.26.99
+ip dhcp excluded-address 192.168.126.1 192.168.126.20
+ip dhcp excluded-address 192.168.126.250 192.168.126.254
+!
+ip dhcp pool VLAN26POOL
+ network 192.168.26.0 255.255.255.0
+ default-router 192.168.26.1 
+ dns-server 192.168.26.30 
+ domain-name initech.net
+ option 150 ip 192.168.26.1 
+ lease 3
+!
+ip dhcp pool VLAN126_Voice
+ network 192.168.126.0 255.255.255.0
+ default-router 192.168.126.1 
+ option 150 ip 192.168.26.1 
+!
+!
+ip domain name initech.net
+ip name-server 192.168.26.30
+no ipv6 cef
+!
+multilink bundle-name authenticated
+ipx routing 001e.f7ad.e550
+ipx internal-network DCF3A92C
+!
+stcapp ccm-group 1
+stcapp
+!
+!
+!
+isdn switch-type primary-ni
+!
+voice-card 0
+ dspfarm
+ dsp services dspfarm
+!
+voice-card 1
+!
+voice-card 3
+!
+!
+!
+voice service voip
+ ip address trusted list
+  ipv4 192.168.42.40
+  ipv4 192.168.42.41
+  ipv4 192.168.26.10
+  ipv4 192.168.26.32
+  ipv4 192.168.42.31
+ allow-connections sip to sip
+ no supplementary-service sip moved-temporarily
+ sip
+  registrar server
+  bearer-capability clear-channel udi
+  no call service stop
+  encap clear-channel standard
+!
+voice class codec 1
+ codec preference 1 g711ulaw
+!
+!
+voice register global
+ mode cme
+ source-address 192.168.26.1 port 5060
+ max-dn 10
+ max-pool 10
+ authenticate register
+ create profile sync 0733932547480372
+!
+voice register dn  1
+ number 3699
+ allow watch
+ name Grandstream3699
+!
+voice register pool  1
+ id mac EC74.D74E.CAF4
+ type 7960
+ number 1 dn 1
+ dtmf-relay rtp-nte
+ username 3699 password cisco123
+ codec g711ulaw
+!
+!
+!
+voice translation-rule 20
+ rule 3 /^3603/ /3692/
+ rule 7 /^3607/ /3693/
+ rule 9 /^3609/ /3692/
+ rule 12 /^3612/ /3693/
+ rule 16 /^3616/ /3692/
+ rule 17 /^3617/ /3691/
+ rule 33 /^5553603/ /3692/
+ rule 37 /^5553607/ /3693/
+ rule 39 /^5553609/ /3692/
+ rule 42 /^5553612/ /3693/
+ rule 46 /^5553616/ /3692/
+ rule 47 /^5553617/ /3691/
+ rule 100 /^555\(36[0-9][0-9]\)/ /\1/
+!
+voice translation-rule 30
+ rule 3 /^3603/ /3692/
+ rule 7 /^3607/ /3693/
+ rule 9 /^3609/ /3692/
+ rule 12 /^3612/ /3693/
+ rule 16 /^3616/ /3692/
+ rule 17 /^3617/ /3691/
+!
+!
+voice translation-profile LOCAL_ROUTING
+ translate called 20
+!
+voice translation-profile SHADY_INBOUND
+ translate called 30
+!
+!
+ivr prompt memory 8000
+!
+application
+ service busy_signal flash:/apps/busy.vxml
+ !
+ service sit_discon-or-out-of-service flash:/apps/sit_discon-or-out-of-service.vxml
+ !
+ service nina flash:/apps/nina.vxml
+ !
+ service abandon-all-hope flash:/apps/abandon-all-hope.vxml
+ !
+!
+crypto pki token default removal timeout 0
+!
+!
+!
+!
+license udi pid CISCO3845-MB sn FOC12033QSJ
+archive
+ path flash:/config-backups/
+ write-memory
+ time-period 1440
+username admin password 7 141B171F01012325
+!
+redundancy
+!
+!
+controller T1 0/0/0
+ cablelength short 110
+ pri-group timeslots 1-24
+ description Voice PRI to ShadyTel demarc
+!
+controller T1 0/0/1
+ fdl both
+ cablelength short 110
+ channel-group 0 timeslots 1-24
+ description Frame Relay T1 to ShadyTel
+!
+controller T1 0/1/0
+ clock source internal
+ cablelength short 110
+ pri-group timeslots 1-24
+ description PRI line to Portmaster3 line 0
+!
+controller T1 0/1/1
+ clock source internal
+ cablelength short 110
+ pri-group timeslots 1-24
+ description PRI line to Portmaster3 line 1
+!
+controller T1 0/2/0
+ shutdown
+ cablelength short 110
+ description ** FUTURE EXPANSION **
+!
+controller T1 0/2/1
+ shutdown
+ cablelength short 110
+ description ** FUTURE EXPANSION **
+!
+controller T1 0/3/0
+ clock source internal
+ cablelength short 110
+ pri-group timeslots 1-24
+ description Logan Adtran
+!
+controller T1 0/3/1
+ shutdown
+ cablelength short 110
+ description ** FUTURE EXPANSION **
+!
+ip ssh version 2
+! 
+!
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ ip address 192.168.254.41 255.255.255.0
+!
+interface GigabitEthernet0/0
+ description ** UPLINK TO OUTSIDE **
+ no ip address
+ duplex auto
+ speed auto
+ media-type rj45
+!
+interface GigabitEthernet0/0.12
+ description VLAN12 Interface
+ encapsulation dot1Q 12
+ ip address 192.168.12.25 255.255.255.0
+ ip nat outside
+ ip virtual-reassembly in
+!
+interface GigabitEthernet0/0.42
+ description VLAN42 Interface
+ encapsulation dot1Q 42
+ ip address 192.168.42.41 255.255.255.0
+ ipx network 5000042 encapsulation SAP
+!
+interface GigabitEthernet0/1
+ description ** UPLINK TO INSIDE **
+ no ip address
+ duplex auto
+ speed auto
+ media-type rj45
+!
+interface GigabitEthernet0/1.26
+ encapsulation dot1Q 26
+ ip address 192.168.26.1 255.255.255.0
+ ip nat inside
+ ip virtual-reassembly in
+ ipx encapsulation NOVELL-ETHER
+ ipx network 5000026
+!
+interface Serial0/0/0:23
+ description voice channels under t1 0/0/0 to ShadyTel demarc (Voice PRI)
+ no ip address
+ encapsulation hdlc
+ isdn switch-type primary-ni
+ isdn incoming-voice voice
+ no cdp enable
+!
+interface Serial0/0/1:0
+ description Serial interface under t1 0/0/1 Frame Relay to ShadyTel
+ ip address 172.16.10.1 255.255.255.0
+ ip virtual-reassembly in
+ encapsulation frame-relay
+ ipx network 90000001
+ frame-relay lmi-type ansi
+!
+interface Serial0/1/0:23
+ description PRI channels under t1 0/1/0 to the Portmaster 3 line 0
+ no ip address
+ encapsulation hdlc
+ isdn switch-type primary-ni
+ isdn protocol-emulate network
+ isdn incoming-voice modem
+ no cdp enable
+!
+interface Serial0/1/1:23
+ description PRI channels under t1 0/1/1 to the Portmaster 3 line 1
+ no ip address
+ encapsulation hdlc
+ isdn switch-type primary-ni
+ isdn protocol-emulate network
+ isdn incoming-voice modem
+ no cdp enable
+!
+interface Serial0/3/0:23
+ no ip address
+ encapsulation ppp
+ isdn switch-type primary-5ess
+ isdn protocol-emulate network
+ isdn incoming-voice voice
+!
+interface GigabitEthernet4/0
+ ip address 192.168.126.1 255.255.255.0 secondary
+ ip address 172.25.66.1 255.255.255.248
+!
+!
+router eigrp 666
+ network 192.168.26.0
+ network 192.168.42.0
+!
+router rip
+ version 2
+ redistribute eigrp 666 metric 1
+ network 192.168.26.0
+!
+ip forward-protocol nd
+ip http server
+no ip http secure-server
+!
+!
+ip nat inside source list NAT-INSIDE interface GigabitEthernet0/0.12 overload
+ip route 0.0.0.0 0.0.0.0 192.168.12.1
+!
+ip access-list standard NAT-INSIDE
+ remark VCF show networks allowed to NAT out to T-Mobile router
+ permit 192.168.26.0 0.0.0.255
+!
+logging esm config
+logging trap debugging
+logging facility local0
+logging 192.168.26.30
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ipx router eigrp 201
+ network all
+!
+!
+!
+snmp-server community public RO
+snmp-server location U01 Upstairs Lab
+snmp-server contact System Support [sysops@initech.net]
+!
+tftp-server flash:term42.default.loads
+tftp-server flash:SCCP42.9-3-1SR4-1S.loads
+tftp-server flash:apps42.9-3-1ES26.sbn
+tftp-server flash:cnu42.9-3-1ES26.sbn
+tftp-server flash:cvm42sccp.9-3-1ES26.sbn
+tftp-server flash:dsp42.9-3-1ES26.sbn
+tftp-server flash:jar42sccp.9-3-1ES26.sbn
+tftp-server flash:term41.default.loads
+tftp-server flash:SCCP41.9-3-1SR4-1S.loads
+tftp-server flash:apps41.9-3-1ES26.sbn
+tftp-server flash:cnu41.9-3-1ES26.sbn
+tftp-server flash:cvm41sccp.9-3-1ES26.sbn
+tftp-server flash:dsp41.9-3-1ES26.sbn
+tftp-server flash:jar41sccp.9-3-1ES26.sbn
+tftp-server flash:term65.default.loads
+tftp-server flash:SCCP45.9-4-2SR4-3S.loads
+tftp-server flash:apps45.9-4-2SR4-3.sbn
+tftp-server flash:cnu45.9-4-2SR4-3.sbn
+tftp-server flash:cvm45sccp.9-4-2SR4-3.sbn
+tftp-server flash:dsp45.9-4-2SR4-3.sbn
+tftp-server flash:jar45sccp.9-4-2SR4-3.sbn
+tftp-server flash:P0030801SR02.bin
+tftp-server flash:P0030801SR02.loads
+tftp-server flash:P0030801SR02.sb2
+tftp-server flash:P0030801SR02.sbn
+tacacs-server host 192.168.26.30
+tacacs-server key 7 123D2036362929210C
+!
+!
+!
+control-plane
+!
+!
+voice-port 0/0/0:23
+ translation-profile incoming SHADY_INBOUND
+ description voice ports to ShadyTel demarc under t1 0/0/0 (Voice PRI)
+!
+voice-port 0/1/0:23
+ description voice ports under t1 0/1/1 to PortMaster 3
+!
+voice-port 0/3/0:23
+!
+voice-port 0/1/1:23
+!
+voice-port 1/0/0
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - DAVID
+ station-id name EXT 3660
+ station-id number 3660
+ caller-id enable
+!
+voice-port 1/0/1
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - DAVID
+ station-id name EXT 3661
+ station-id number 3661
+ caller-id enable
+!
+voice-port 1/0/2
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - DAVID
+ station-id name EXT 3662
+ station-id number 3662
+ caller-id enable
+!
+voice-port 1/0/3
+ input gain -3
+ no vad
+ no comfort-noise
+ description FXS port to station - DAVID
+ station-id name EXT 3663
+ station-id number 3663
+ caller-id enable
+!
+voice-port 1/1/0
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - DAVID
+ station-id name EXT 3664
+ station-id number 3664
+ caller-id enable
+!
+voice-port 1/1/1
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - DAVID
+ station-id name EXT 3665
+ station-id number 3665
+ caller-id enable
+!
+voice-port 1/1/2
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - DAVID
+ station-id name EXT 3666
+ station-id number 3666
+ caller-id enable
+!
+voice-port 1/1/3
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - DAVID
+ station-id name EXT 3667
+ station-id number 3667
+ caller-id enable
+!
+voice-port 2/0/0
+ translation-profile incoming LOCAL_ROUTING
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ timeouts ringing infinity
+ description FXS port to station - Desk AT&T Phone
+ station-id name EXT 3600
+ station-id number 3600
+ caller-id enable
+!
+voice-port 2/0/1
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3601
+ station-id number 3601
+ caller-id enable
+!
+voice-port 2/0/2
+ input gain -2
+ no echo-cancel enable
+ no non-linear
+ no vad
+ no comfort-noise
+ timeouts call-disconnect 3
+ description FXS port to station - Wildcat BBS Hayes Ultra 9600
+ station-id name EXT 3602
+ station-id number 3602
+!
+voice-port 2/0/3
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ station-id name EXT 3603
+ station-id number 3603
+ caller-id enable
+!
+voice-port 2/0/4
+ input gain -2
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ timeouts call-disconnect 3
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3604
+ station-id number 3604
+ caller-id enable
+!
+voice-port 2/0/5
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3605
+ station-id number 3605
+ caller-id enable
+!
+voice-port 2/0/6
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3606
+ station-id number 3606
+ caller-id enable
+!
+voice-port 2/0/7
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - Busy shutdown
+ station-id name EXT 3607
+ station-id number 3607
+ caller-id enable
+!
+voice-port 2/0/8
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - Darkstar 486 USR Sportster 56k
+ station-id name EXT 3608
+ station-id number 3608
+ caller-id enable
+!
+voice-port 2/0/9
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ station-id name EXT 3609
+ station-id number 3609
+ caller-id enable
+!
+voice-port 2/0/10
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - Apple IIe GBBS Pro MicroModem 300
+ station-id name EXT 3610
+ station-id number 3610
+ caller-id enable
+!
+voice-port 2/0/11
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - SPARC 20 USR V.Everything (LOBOT)
+ station-id name EXT 3611
+ station-id number 3611
+ caller-id enable
+!
+voice-port 2/0/12
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - Busy shutdown
+ station-id name EXT 3612
+ station-id number 3612
+ caller-id enable
+!
+voice-port 2/0/13
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - Cisco 2600 CONSRV WIC1-AM 9600
+ station-id name EXT 3613
+ station-id number 3613
+ caller-id enable
+!
+voice-port 2/0/14
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - Cisco 2600 CONSRV WIC1-AM 9600
+ station-id name EXT 3614
+ station-id number 3614
+ caller-id enable
+!
+voice-port 2/0/15
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - SCO System V Ultra 9600
+ station-id name EXT 3615
+ station-id number 3615
+ caller-id enable
+!
+voice-port 2/0/16
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ station-id name EXT 3616
+ station-id number 3616
+ caller-id enable
+!
+voice-port 2/0/17
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - nina (redirected via translation-rule 20)
+ station-id name EXT 3617
+ station-id number 3617
+ caller-id enable
+!
+voice-port 2/0/18
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - SPARC 20 USR V.Everything (WEDGE)
+ station-id name EXT 3618
+ station-id number 3618
+ caller-id enable
+!
+voice-port 2/0/19
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - C64 C-Net BBS
+ station-id name EXT 3619
+ station-id number 3619
+ caller-id enable
+!
+voice-port 2/0/20
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3620
+ station-id number 3620
+ caller-id enable
+!
+voice-port 2/0/21
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3621
+ station-id number 3621
+ caller-id enable
+!
+voice-port 2/0/22
+ output attenuation -1
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3622
+ station-id number 3622
+ caller-id enable
+!
+voice-port 2/0/23
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3623
+ station-id number 3623
+ caller-id enable
+!
+voice-port 3/0/0
+ translation-profile outgoing LOCAL_ROUTING
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - Apple II Dialing Machine
+ station-id name EXT 3650
+ station-id number 3650
+ caller-id enable
+!
+voice-port 3/0/1
+ translation-profile outgoing LOCAL_ROUTING
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - C64 Dialing Machine
+ station-id name EXT 3651
+ station-id number 3651
+ caller-id enable
+!
+voice-port 3/0/2
+ translation-profile outgoing LOCAL_ROUTING
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - CPQDPRO-02 USR V.Everything
+ station-id name EXT 3652
+ station-id number 3652
+ caller-id enable
+!
+voice-port 3/0/3
+ translation-profile outgoing LOCAL_ROUTING
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3653
+ station-id number 3653
+ caller-id enable
+!
+voice-port 3/1/0
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3654
+ station-id number 3654
+ caller-id enable
+!
+voice-port 3/1/1
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3655
+ station-id number 3655
+ caller-id enable
+!
+voice-port 3/1/2
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3656
+ station-id number 3656
+ caller-id enable
+!
+voice-port 3/1/3
+ no echo-cancel enable
+ no vad
+ no comfort-noise
+ description FXS port to station - OPEN (RING)
+ station-id name EXT 3657
+ station-id number 3657
+ caller-id enable
+!
+!
+!
+mgcp profile default
+!
+sccp local GigabitEthernet0/1.26
+sccp ccm 192.168.26.1 identifier 1 version 7.0 
+sccp
+!
+sccp ccm group 1
+ associate ccm 1 priority 1
+ associate profile 1 register INIMTP001
+!
+dspfarm profile 1 mtp  
+ codec g711ulaw
+ maximum sessions software 8
+ associate application SCCP
+!
+dial-peer voice 3601 pots
+ description To FXS port 2/0/1
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3601
+ port 2/0/1
+ forward-digits 0
+!
+dial-peer voice 3602 pots
+ description To FXS port 2/0/2
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3602
+ port 2/0/2
+ forward-digits 0
+!
+dial-peer voice 3603 pots
+ description To FXS port 2/0/3
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3603
+ port 2/0/3
+ forward-digits 0
+!
+dial-peer voice 3604 pots
+ description To FXS port 2/0/4
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3604
+ port 2/0/4
+ forward-digits 0
+!
+dial-peer voice 3605 pots
+ description To FXS port 2/0/5
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3605
+ port 2/0/5
+ forward-digits 0
+!
+dial-peer voice 3606 pots
+ description To FXS port 2/0/6
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3606
+ port 2/0/6
+ forward-digits 0
+!
+dial-peer voice 3607 pots
+ description To FXS port 2/0/7
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3607
+ port 2/0/7
+ forward-digits 0
+!
+dial-peer voice 3608 pots
+ description To FXS port 2/0/8
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3608
+ port 2/0/8
+ forward-digits 0
+!
+dial-peer voice 3609 pots
+ description To FXS port 2/0/9
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3609
+ port 2/0/9
+ forward-digits 0
+!
+dial-peer voice 3610 pots
+ description To FXS port 2/0/10
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3610
+ port 2/0/10
+ forward-digits 0
+!
+dial-peer voice 3611 pots
+ description To FXS port 2/0/11
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3611
+ port 2/0/11
+ forward-digits 0
+!
+dial-peer voice 3612 pots
+ description To FXS port 2/0/12
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3612
+ port 2/0/12
+ forward-digits 0
+!
+dial-peer voice 3613 pots
+ description To FXS port 2/0/13
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3613
+ port 2/0/13
+ forward-digits 0
+!
+dial-peer voice 3614 pots
+ description To FXS port 2/0/14
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3614
+ port 2/0/14
+ forward-digits 0
+!
+dial-peer voice 3615 pots
+ description To FXS port 2/0/15
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3615
+ port 2/0/15
+ forward-digits 0
+!
+dial-peer voice 3616 pots
+ description To FXS port 2/0/16
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3616
+ port 2/0/16
+ forward-digits 0
+!
+dial-peer voice 3617 pots
+ description To FXS port 2/0/17
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3617
+ port 2/0/17
+ forward-digits 0
+!
+dial-peer voice 3618 pots
+ description To FXS port 2/0/18
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3618
+ port 2/0/18
+ forward-digits 0
+!
+dial-peer voice 3619 pots
+ description To FXS port 2/0/19
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3619
+ port 2/0/19
+ forward-digits 0
+!
+dial-peer voice 3620 pots
+ description To FXS port 2/0/20
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3620
+ port 2/0/20
+ forward-digits 0
+!
+dial-peer voice 3621 pots
+ description To FXS port 2/0/21
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3621
+ port 2/0/21
+ forward-digits 0
+!
+dial-peer voice 3622 pots
+ description To FXS port 2/0/22
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3622
+ port 2/0/22
+ forward-digits 0
+!
+dial-peer voice 3623 pots
+ description To FXS port 2/0/23
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3623
+ port 2/0/23
+ forward-digits 0
+!
+dial-peer voice 3624 pots
+ description PortMaster3 Login Service 56k (serial login) - PRI to Line 0
+ destination-pattern 3624
+ direct-inward-dial
+ port 0/1/0:23
+!
+dial-peer voice 3625 pots
+ description PortMaster3 PPP Service 56k (PPP login) - PRI to Line 1
+ destination-pattern 3625
+ direct-inward-dial
+ port 0/1/1:23
+!
+dial-peer voice 3660 pots
+ description To FXS port 1/0/0
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3660
+ port 1/0/0
+ forward-digits 0
+!
+dial-peer voice 3661 pots
+ description To FXS port 1/0/1
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3661
+ port 1/0/1
+ forward-digits 0
+!
+dial-peer voice 3662 pots
+ description To FXS port 1/0/2
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3662
+ port 1/0/2
+ forward-digits 0
+!
+dial-peer voice 3663 pots
+ description To FXS port 1/0/3
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3663
+ port 1/0/3
+ forward-digits 0
+!
+dial-peer voice 3664 pots
+ description To FXS port 1/1/0
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3664
+ port 1/1/0
+ forward-digits 0
+!
+dial-peer voice 3665 pots
+ description To FXS port 1/1/1
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3665
+ port 1/1/1
+ forward-digits 0
+!
+dial-peer voice 3666 pots
+ description To FXS port 1/1/2
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3666
+ port 1/1/2
+ forward-digits 0
+!
+dial-peer voice 3667 pots
+ description To FXS port 1/1/3
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3667
+ port 1/1/3
+ forward-digits 0
+!
+dial-peer voice 3680 voip
+ description Outbound to FreePBX - INITECH MORGE IVR
+ destination-pattern 3680
+ session protocol sipv2
+ session target ipv4:192.168.26.32
+ dtmf-relay rtp-nte
+ codec g711ulaw
+ no vad
+!
+dial-peer voice 3681 voip
+ description Outbound to FreePBX - AUTH INFO IVR
+ destination-pattern 3681
+ session protocol sipv2
+ session target ipv4:192.168.26.32
+ dtmf-relay rtp-nte
+ codec g711ulaw
+ no vad
+!
+dial-peer voice 3690 voip
+ service abandon-all-hope out-bound
+ destination-pattern 3690
+ session target loopback:rtp
+ codec g711ulaw
+!
+dial-peer voice 3691 voip
+ service nina out-bound
+ destination-pattern 3691
+ session target loopback:rtp
+ codec g711ulaw
+!
+dial-peer voice 3692 voip
+ service sit_discon-or-out-of-service out-bound
+ destination-pattern 3692
+ session target loopback:rtp
+ codec g711ulaw
+!
+dial-peer voice 36801 voip
+ description Inbound from FreePBX
+ session protocol sipv2
+ incoming called-number 36..
+ dtmf-relay rtp-nte
+ codec g711ulaw
+ no vad
+!
+dial-peer voice 36811 voip
+ description Inbound from FreePBX (192.168.26.32)
+ session protocol sipv2
+ incoming called-number 36..
+ dtmf-relay rtp-nte
+ codec g711ulaw
+ no vad
+!
+dial-peer voice 9601 pots
+ destination-pattern 0
+ port 0/0/0:23
+ forward-digits all
+!
+dial-peer voice 9602 pots
+ destination-pattern 111
+ port 0/0/0:23
+ forward-digits all
+!
+dial-peer voice 9603 pots
+ destination-pattern 1200[2-9]......
+ port 0/0/0:23
+ forward-digits all
+!
+dial-peer voice 9604 pots
+ destination-pattern 1222[2-9]......
+ port 0/0/0:23
+ forward-digits all
+!
+dial-peer voice 9605 pots
+ destination-pattern 2...
+ port 0/0/0:23
+ forward-digits all
+!
+dial-peer voice 9607 pots
+ destination-pattern 411
+ port 0/0/0:23
+ forward-digits all
+!
+dial-peer voice 9608 pots
+ destination-pattern 611
+ port 0/0/0:23
+ forward-digits all
+!
+dial-peer voice 9609 pots
+ destination-pattern 7...
+ port 0/0/0:23
+ forward-digits all
+!
+dial-peer voice 9610 pots
+ destination-pattern 811
+ port 0/0/0:23
+ forward-digits all
+!
+dial-peer voice 3600 pots
+ translation-profile incoming LOCAL_ROUTING
+ service stcapp
+ port 2/0/0
+!
+dial-peer voice 3693 voip
+ service busy_signal out-bound
+ destination-pattern 3693
+ session target loopback:rtp
+ codec g711ulaw
+!
+dial-peer voice 36900 pots
+ description shadow peer so peer works across the PRI
+ service abandon-all-hope
+ incoming called-number 3690
+ direct-inward-dial
+ port 0/0/0:23
+!
+dial-peer voice 36910 pots
+ description shadow peer so peer works across the PRI
+ service nina
+ incoming called-number 3691
+ direct-inward-dial
+ port 0/0/0:23
+!
+dial-peer voice 36920 pots
+ description shadow peer so peer works across the PRI
+ service sit_discon-or-out-of-service
+ incoming called-number 3692
+ direct-inward-dial
+ port 0/0/0:23
+!
+dial-peer voice 36930 pots
+ description shadow peer so peer works across the PRI
+ service busy_signal
+ incoming called-number 3693
+ direct-inward-dial
+ port 0/0/0:23
+!
+dial-peer voice 3650 pots
+ description To FXS port 3/0/0
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3650
+ port 3/0/0
+ forward-digits 0
+!
+dial-peer voice 3651 pots
+ description To FXS port 3/0/1
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3651
+ port 3/0/1
+ forward-digits 0
+!
+dial-peer voice 3652 pots
+ description To FXS port 3/0/2
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3652
+ port 3/0/2
+ forward-digits 0
+!
+dial-peer voice 3653 pots
+ description To FXS port 3/0/3
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3653
+ port 3/0/3
+ forward-digits 0
+!
+dial-peer voice 3654 pots
+ description To FXS port 3/1/0
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3654
+ port 3/1/0
+ forward-digits 0
+!
+dial-peer voice 3655 pots
+ description To FXS port 3/1/1
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3655
+ port 3/1/1
+ forward-digits 0
+!
+dial-peer voice 3656 pots
+ description To FXS port 3/1/2
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3656
+ port 3/1/2
+ forward-digits 0
+!
+dial-peer voice 3657 pots
+ description To FXS port 3/1/3
+ translation-profile incoming LOCAL_ROUTING
+ huntstop
+ destination-pattern 3657
+ port 3/1/3
+ forward-digits 0
+!
+dial-peer voice 2000 pots
+ description ToShady
+ translation-profile incoming LOCAL_ROUTING
+ destination-pattern 2...
+ port 0/0/0:23
+!
+dial-peer voice 3000 pots
+ description ToShady
+ destination-pattern 39..
+ port 0/0/0:23
+!
+!
+!
+!
+telephony-service
+ max-ephones 24
+ max-dn 24
+ ip source-address 192.168.26.1 port 2000
+ load 7960-7940 P0030801SR02
+ load 7941 SCCP41.9-3-1SR4-1S
+ load 7942 SCCP42.9-3-1SR4-1S
+ load 7965 SCCP45.9-4-2SR4-3S
+ time-zone 8
+ voicemail 3691
+ max-conferences 12 gain -6
+ transfer-system full-consult
+ create cnf-files version-stamp 7960 Aug 30 2026 11:12:17
+!
+!
+ephone-dn  5
+ number 3600
+ call-forward noan 3680 timeout 15
+ translation-profile incoming LOCAL_ROUTING
+!
+!
+ephone-dn  6
+ number 3640
+ translation-profile incoming LOCAL_ROUTING
+!
+!
+ephone-dn  7
+ number 3641
+ translation-profile incoming LOCAL_ROUTING
+!
+!
+ephone-dn  8
+ number 3642
+ translation-profile incoming LOCAL_ROUTING
+!
+!
+ephone  20
+ device-security-mode none
+ mac-address EF7A.DE55.0400
+ max-calls-per-button 2
+ type anl
+ button  1:5
+!
+!
+!
+ephone  21
+ device-security-mode none
+ mac-address D0C7.89D6.4C17
+ type 7942
+ button  1:6
+!
+!
+!
+ephone  22
+ device-security-mode none
+ mac-address E840.400D.E7CB
+ blf-speed-dial 1 3622 label "Old"
+ speed-dial 1 3622 label "Old"
+ type 7965
+ button  1:7
+!
+!
+!
+ephone  23
+ device-security-mode none
+ mac-address 0011.9350.7C73
+ type 7960
+ button  1:8
+!
+!
+!
+banner motd 
+/==========================================================================\
+||       __  .__   __.  __  .___________. _______   ______  __    __      ||
+||     |  | |  \ |  | |  | |           ||   ____| /      ||  |  |  |      ||
+||     |  | |   \|  | |  | `---|  |----`|  |__   |  ,----'|  |__|  |      ||
+||     |  | |  . `  | |  |     |  |     |   __|  |  |     |   __   |      ||
+||     |  | |  |\   | |  |     |  |     |  |____ |  `----.|  |  |  |      ||
+||     |__| |__| \__| |__|     |__|     |_______| \______||__|  |__|      ||
+||------------------------------------------------------------------------||
+||           UNAUTHORIZED ACCESS PROHIBITED, ALL ACCESS LOGGED            ||
+||------------------------------------------------------------------------||
+||                                                                        ||
+||  Systems Support               |   Ask yourself,                       ||
+||  techops@initech.net           |   Is it good for the company?         ||
+||  617-555-1212                  |   - Someone that doesn't matter       ||
+||                                                                        ||
+\==========================================================================/
+
+Host   : $(hostname).($(domain))
+Line   : $(line) ($(line-desc))
+
+
+!
+line con 0
+line aux 0
+line 258
+ no activation-character
+ no exec
+ transport preferred none
+ transport input all
+ transport output lat pad telnet rlogin lapb-ta mop udptn v120 ssh
+line vty 0 4
+ location Telnet VTY Line
+ exec-timeout 0 0
+ authorization commands 3 TACPLUS
+ authorization exec TACPLUS
+ login authentication TACPLUS
+ transport input all
+!
+scheduler allocate 20000 1000
+ntp server 192.168.26.30
+end
